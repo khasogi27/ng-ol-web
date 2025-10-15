@@ -1,6 +1,8 @@
 <div style="position: fixed; width: 100%; height: 100%;">
-  <aol-map>
-    <aol-view [zoom]="5" [constrainResolution]="true">
+  <aol-map (olClick)="onClickMap($event)">
+    <aol-view [zoom]="zoomInit"
+      [constrainResolution]="true"
+        (changeResolution)="onChangeResolution($event)">
       <aol-coordinate [x]="coordinate[0]" [y]="coordinate[1]" [srid]="'EPSG:4326'"></aol-coordinate>
     </aol-view>
     <aol-layer-tile>
@@ -39,25 +41,102 @@
         </aol-layer-vector>
       }
 
-      <!-- <aol-layer-vector>
+      <aol-layer-vector>
         <aol-source-vector>
           @for (ship of ships; track ship.MMSI) {
-          <aol-feature>
+          <aol-feature [id]="ship.MMSI">
             <aol-geometry-point>
-              <aol-coordinate [x]="ship['MetaData'].longitude" [y]="ship['MetaData'].latitude" [srid]="'EPSG:4326'">
+              <aol-coordinate [x]="ship.longitude" [y]="ship.latitude" [srid]="'EPSG:4326'">
               </aol-coordinate>
             </aol-geometry-point>
             <aol-style>
-              <aol-style-icon [src]="'assets/ship-icon.png'" [scale]="0.05" [anchor]="[0.5, 1]">
-              </aol-style-icon>
+              @if (ship.sog != 0) {
+                @if (zoomLevel >= 15) {
+                  <aol-style-icon
+                    [src]="'assets/vessel.png'"
+                    [scale]="0.05"
+                    [anchor]="[0.5, 1]"
+                    [color]="ship.sog != 0 ? [0, 170, 255, 1] : [25, 255, 1, 1]"
+                    [rotation]="getHandleRotate(ship)"
+                    >
+                  </aol-style-icon>
+                } @else {
+                  <aol-style-icon
+                    [src]="'assets/arrow-up.png'"
+                    [scale]="0.05"
+                    [anchor]="[0.5, 1]"
+                    [color]="[0, 170, 255, 1]"
+                    [rotation]="getHandleRotate(ship)"
+                    >
+                  </aol-style-icon>
+                }
+              } @else {
+                @if (zoomLevel >= 15) {
+                  <aol-style-icon
+                    [src]="'assets/vessel.png'"
+                    [scale]="0.05"
+                    [anchor]="[0.5, 1]"
+                    [color]="ship.sog != 0 ? [0, 170, 255, 1] : [25, 255, 1, 1]"
+                    >
+                  </aol-style-icon>
+                } @else {
+                  <aol-style-circle [radius]="4">
+                    <aol-style-stroke [color]="'black'" [width]="1"></aol-style-stroke>
+                    <aol-style-fill [color]=" ship.sog != 0 ? [0, 170, 255, 1] : [25, 255, 1, 1]"></aol-style-fill>
+                  </aol-style-circle>
+                }
+              }
             </aol-style>
           </aol-feature>
           }
         </aol-source-vector>
-      </aol-layer-vector> -->
+      </aol-layer-vector>
+
 
     </aol-layer-group>
-    <aol-overlay></aol-overlay>
+    @if (selectShips) {
+      <aol-overlay [positioning]="'center-center'" [stopEvent]="false">
+        <aol-coordinate [x]="selectShips.longitude" [y]="selectShips.latitude" [srid]="'EPSG:4326'"> </aol-coordinate>
+        <aol-content>
+
+          <div class="list-with-arrow">
+            <ul class="list-group">
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                Ship Name
+                <span>
+                  {{ selectShips.ShipName }}
+                </span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                MMSI
+                <span>
+                  {{ selectShips.MMSI }}
+                </span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                Location
+                <span>
+                  {{ handleCoord(selectShips) }}
+                </span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                SOG
+                <span>
+                  {{ selectShips.sog }} Knots
+                </span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                Heading
+                <span>
+                  {{ selectShips.trueHeading }}
+                </span>
+              </li>
+            </ul>
+          </div>
+
+        </aol-content>
+      </aol-overlay>
+    }
     <aol-interaction-default></aol-interaction-default>
     <aol-control-scaleline></aol-control-scaleline>
     <aol-control-zoomslider></aol-control-zoomslider>
